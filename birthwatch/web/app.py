@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from birthwatch.inspector.container_runner import get_active_isolation_mode
@@ -90,13 +90,35 @@ async def health() -> dict[str, Any]:
     }
 
 
+_FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="16" fill="#14A39A"/>'
+    '<circle cx="27" cy="27" r="15" fill="#9BE7FF" stroke="#1C1E4A" stroke-width="5"/>'
+    '<line x1="38" y1="38" x2="53" y2="53" stroke="#1C1E4A" stroke-width="7" stroke-linecap="round"/>'
+    '</svg>'
+)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> Response:
+    return Response(content=_FAVICON_SVG, media_type="image/svg+xml")
+
+
 @app.post("/api/inspect")
-async def inspect_endpoint(payload: InspectRequest) -> dict[str, Any]:
+async def inspect_endpoint(payload: InspectRequest):
     url = payload.url.strip()
     if not url:
         raise HTTPException(status_code=400, detail="Please enter a URL to inspect.")
     async with _INSPECT_SEMAPHORE:
-        return await inspect_link(url)
+        try:
+            return await inspect_link(url)
+        except Exception as exc:
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "detail": f"Inspector hit an unexpected error ({type(exc).__name__}). Please try again."
+                },
+            )
 
 
 @app.get("/demo/fake-bank-kyc-verify", response_class=HTMLResponse)

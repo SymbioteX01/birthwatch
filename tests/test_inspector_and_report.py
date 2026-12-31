@@ -20,6 +20,7 @@ from birthwatch.checks.threat_lists import (
     check_threat_lists,
     check_urlhaus,
 )
+from birthwatch.inspector.browser_inspector import _collect_redirect_chain
 from birthwatch.inspector.container_runner import build_hardened_docker_command
 from birthwatch.inspector.pinned_proxy import pinned_proxy_session
 from birthwatch.report.analyzer import APPROVED_DISCLAIMER, build_report, detect_sensitive_fields
@@ -306,6 +307,10 @@ def test_web_app_routes_headers_and_ssrf_block() -> None:
     assert readme.status_code == 200
     assert "BirthWatch" in readme.text
 
+    fav = client.get("/favicon.ico")
+    assert fav.status_code == 200
+    assert "image/svg+xml" in fav.headers["content-type"]
+
     raw_readme = client.get("/README.md")
     assert raw_readme.status_code == 200
     assert "# BirthWatch" in raw_readme.text
@@ -316,6 +321,32 @@ def test_web_app_routes_headers_and_ssrf_block() -> None:
     data = blocked.json()
     assert data["verdict"] == "NEEDS REVIEW"
     assert data["check_statuses"]["fetch_safety"] == "blocked"
+
+
+def test_collect_redirect_chain_awaits_async_response() -> None:
+    class FakeResp:
+        def __init__(self, status: int, request=None):
+            self.status = status
+            self.request = request
+
+    class FakeReq:
+        def __init__(self, url: str, status: int | None, prev=None):
+            self.url = url
+            self._status = status
+            self.redirected_from = prev
+
+        async def response(self):
+            return FakeResp(self._status, request=self) if self._status is not None else None
+
+    r1 = FakeReq("https://short.example/go", 301)
+    r2 = FakeReq("http://final.example/login", 200, prev=r1)
+    chain = asyncio.run(_collect_redirect_chain(FakeResp(200, request=r2)))
+    assert len(chain) == 1
+    assert chain[0]["hop"] == 1
+    assert chain[0]["status_code"] == 301
+    assert chain[0]["from_url"] == "https://short.example/go"
+    assert chain[0]["to_url"] == "http://final.example/login"
+    assert chain[0]["downgraded_to_http"] is True
 
 
 def test_readme_renderer_escapes_raw_html() -> None:

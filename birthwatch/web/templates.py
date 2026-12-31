@@ -17,6 +17,7 @@ def render_stamp_desk_html(base_url: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BirthWatch — Website Inspection Desk</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Courier+Prime:wght@700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -159,16 +160,36 @@ async function inspect(raw){
       {opacity:0,transform:'translate(160px,130px)'}
     ],{duration:2600,iterations:Infinity,easing:'ease-in-out'}));
   }
+  let res;
   try{
-    const res=await fetch('/api/inspect',{
+    res=await fetch('/api/inspect',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({url:v})
     });
-    const report=await res.json();
+  }catch(err){
+    clearRun();
+    addCard('Connection error','Could not reach the BirthWatch API. Check your internet connection and try again.','#FFD9D6');
+    $('say').textContent='Connection error';
+    busy=false;$('go').disabled=false;
+    return;
+  }
+  let report=null;
+  try{
+    const rawText=await res.text();
+    report=rawText?JSON.parse(rawText):{};
+  }catch(err){
+    clearRun();
+    addCard('Server error','The inspector returned an unreadable response (HTTP '+res.status+').','#FFD9D6');
+    $('say').textContent='Server error (HTTP '+res.status+')';
+    busy=false;$('go').disabled=false;
+    return;
+  }
+  try{
     clearRun();
     if(!res.ok){
-      addCard('Error',report.detail||'Could not inspect that link.','#FFD9D6');
+      const msg=typeof report.detail==='string'?report.detail:'Could not inspect that link (HTTP '+res.status+').';
+      addCard('Error',msg,'#FFD9D6');
       $('say').textContent='Inspection error';
       return;
     }
@@ -182,7 +203,7 @@ async function inspect(raw){
     })():null;
     const redirWrap=(report.redirects||[]).length?(() => {
       const ul=document.createElement('ul');ul.className='redirects-list';
-      report.redirects.forEach(r=>{const li=document.createElement('li');li.textContent=`Hop ${r.hop} (${r.status_code}): ${r.from_url} → ${r.to_url}${r.downgraded_to_http?' [downgraded to HTTP]':''}`;ul.appendChild(li);});
+      report.redirects.forEach(r=>{const li=document.createElement('li');const code=r.status_code?'('+r.status_code+')':'(JS/meta)';li.textContent=`Hop ${r.hop} ${code}: ${r.from_url} → ${r.to_url}${r.downgraded_to_http?' [downgraded to HTTP]':''}`;ul.appendChild(li);});
       return ul;
     })():null;
     const rows=[
@@ -227,8 +248,8 @@ async function inspect(raw){
     },stampDelay);
   }catch(err){
     clearRun();
-    addCard('Error','Network error while contacting inspector API.','#FFD9D6');
-    $('say').textContent='Network error';
+    addCard('Display error','The report loaded, but could not be rendered: '+(err&&err.message?err.message:'unknown error'),'#FFD9D6');
+    $('say').textContent='Display error';
   }finally{
     busy=false;$('go').disabled=false;
   }
@@ -366,6 +387,9 @@ def render_readme_html(markdown_text: str) -> str:
             close_list()
             continue
 
+        if stripped.startswith("![") and "](" in stripped and stripped.endswith(")"):
+            # Skip external README badges on the strict-CSP in-app viewer (they render on GitHub).
+            continue
         escaped = html.escape(raw)
         if stripped.startswith("# "):
             close_list()

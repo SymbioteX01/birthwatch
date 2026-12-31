@@ -185,7 +185,7 @@ def _sanitize_extracted_page(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _collect_redirect_chain(response: Any) -> list[dict[str, Any]]:
+async def _collect_redirect_chain(response: Any) -> list[dict[str, Any]]:
     chain: list[dict[str, Any]] = []
     if response is None:
         return chain
@@ -202,8 +202,13 @@ def _collect_redirect_chain(response: Any) -> list[dict[str, Any]]:
     for idx in range(len(reqs) - 1):
         from_req = reqs[idx]
         to_req = reqs[idx + 1]
-        resp = from_req.response()
-        status = int(resp.status) if resp is not None else 0
+        status = 0
+        try:
+            resp = await from_req.response()
+            if resp is not None:
+                status = int(resp.status)
+        except Exception:
+            status = 0
         from_scheme = urlsplit(from_req.url).scheme.lower()
         to_scheme = urlsplit(to_req.url).scheme.lower()
         chain.append(
@@ -335,17 +340,23 @@ async def inspect_url_with_playwright(
                 page = await context.new_page()
                 page.set_default_timeout(nav_timeout_ms)
 
+                async def _safe_call(coro: Any) -> None:
+                    try:
+                        await coro
+                    except Exception:
+                        pass
+
                 def _on_download(download: Any) -> None:
                     nonlocal download_attempted
                     download_attempted = True
                     blocked_requests.append(
                         {"url": getattr(download, "url", "")[:200], "reason": "download_blocked"}
                     )
-                    asyncio.create_task(download.cancel())
+                    asyncio.create_task(_safe_call(download.cancel()))
 
                 page.on("download", _on_download)
-                page.on("dialog", lambda d: asyncio.create_task(d.dismiss()))
-                page.on("popup", lambda p: asyncio.create_task(p.close()))
+                page.on("dialog", lambda d: asyncio.create_task(_safe_call(d.dismiss())))
+                page.on("popup", lambda p: asyncio.create_task(_safe_call(p.close())))
 
                 main_response = None
                 nav_error: str | None = None
@@ -381,8 +392,13 @@ async def inspect_url_with_playwright(
                         nav_error_code = "DOWNLOAD_BLOCKED"
                         nav_error = f"Blocked file download ({header_check.reason})."
 
-                redirects = _collect_redirect_chain(main_response)
-                final_url = page.url if page.url and page.url.startswith(("http://", "https://")) else initial.href
+                redirects = await _collect_redirect_chain(main_response)
+                nav_landed_url = (
+                    main_response.url
+                    if main_response is not None and main_response.url.startswith(("http://", "https://"))
+                    else initial.href
+                )
+                final_url = page.url if page.url and page.url.startswith(("http://", "https://")) else nav_landed_url
                 http_status = int(main_response.status) if main_response is not None else None
 
                 # Brief settle for client-side DOM rendering / instant meta or JS redirects (read-only).
@@ -397,6 +413,20 @@ async def inspect_url_with_playwright(
                         page_data = _sanitize_extracted_page(raw_dom)
                     except PlaywrightError:
                         pass
+
+                    if final_url != nav_landed_url:
+                        redirects.append(
+                            {
+                                "hop": len(redirects) + 1,
+                                "from_url": nav_landed_url,
+                                "to_url": final_url,
+                                "status_code": 0,
+                                "downgraded_to_http": (
+                                    urlsplit(nav_landed_url).scheme.lower() == "https"
+                                    and urlsplit(final_url).scheme.lower() == "http"
+                                ),
+                            }
+                        )
 
                     try:
                         shot_bytes = await page.screenshot(
