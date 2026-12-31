@@ -67,7 +67,9 @@ Without keys, BirthWatch honestly marks unconfigured providers as **unavailable*
 
 ## Deployment (Vercel Container Image)
 
-`Dockerfile.vercel` deploys the Python FastAPI server + Playwright Chromium as a stateless container-image Function on Vercel listening on `$PORT` (default `80`).
+`Dockerfile.vercel` deploys the Python FastAPI server + Playwright Chromium as a stateless container-image Function on Vercel listening on `$PORT` (configured to `8080` for non-root execution).
+
+- **Source repository:** https://github.com/SymbioteX01/birthwatch
 
 ## Project Structure
 
