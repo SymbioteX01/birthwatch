@@ -22,9 +22,23 @@ _MULTI_PART_SUFFIXES: frozenset[str] = frozenset(
         "com.au", "net.au", "org.au", "gov.au", "edu.au",
         "co.jp", "ne.jp", "or.jp", "go.jp", "ac.jp",
         "co.nz", "gov.nz", "co.za", "com.br", "com.cn", "com.sg", "com.mx",
-        "vercel.app", "github.io", "netlify.app", "onrender.com", "pages.dev",
     }
 )
+
+# Shared hosting suffixes stay separate for cross-domain redirect warnings,
+# though RDAP records live on the parent domain itself (e.g. vercel.app).
+_SHARED_HOSTING_SUFFIXES: frozenset[str] = frozenset(
+    {"vercel.app", "github.io", "netlify.app", "onrender.com", "pages.dev"}
+)
+
+
+def extract_rdap_domain(hostname: str) -> str:
+    """Return the parent domain accepted by RDAP (e.g. app.vercel.app -> vercel.app)."""
+    domain = extract_registrable_domain(hostname)
+    parts = domain.split(".")
+    if len(parts) == 3 and ".".join(parts[-2:]) in _SHARED_HOSTING_SUFFIXES:
+        return ".".join(parts[-2:])
+    return domain
 
 
 def extract_registrable_domain(hostname: str) -> str:
@@ -38,7 +52,7 @@ def extract_registrable_domain(hostname: str) -> str:
     if len(parts) <= 2:
         return host
     last_two = ".".join(parts[-2:])
-    if last_two in _MULTI_PART_SUFFIXES and len(parts) >= 3:
+    if (last_two in _MULTI_PART_SUFFIXES or last_two in _SHARED_HOSTING_SUFFIXES) and len(parts) >= 3:
         return ".".join(parts[-3:])
     return last_two
 
@@ -140,7 +154,8 @@ def check_domain_age(
         }
 
     domain = extract_registrable_domain(hostname)
-    if not domain or "." not in domain:
+    rdap_domain = extract_rdap_domain(hostname)
+    if not rdap_domain or "." not in rdap_domain:
         return {
             "status": "failed",
             "domain": domain or hostname,
@@ -152,7 +167,7 @@ def check_domain_age(
 
     fetcher = rdap_fetcher or _fetch_rdap_json
     try:
-        http_status, data = fetcher(domain, timeout_s)
+        http_status, data = fetcher(rdap_domain, timeout_s)
     except (FetchSafetyError, OSError, socket.timeout, ValueError) as exc:
         return {
             "status": "failed",

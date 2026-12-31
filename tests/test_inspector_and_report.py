@@ -10,7 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from birthwatch.checks.certificate import inspect_tls_certificate
-from birthwatch.checks.domain_age import check_domain_age, extract_registrable_domain
+from birthwatch.checks.domain_age import (
+    check_domain_age,
+    extract_rdap_domain,
+    extract_registrable_domain,
+)
 from birthwatch.checks.threat_lists import (
     check_google_safe_browsing,
     check_threat_lists,
@@ -89,6 +93,7 @@ def test_extract_registrable_domain() -> None:
     assert extract_registrable_domain("login.bank.co.in") == "bank.co.in"
     assert extract_registrable_domain("sub.example.com.") == "example.com"
     assert extract_registrable_domain("my-app.vercel.app") == "my-app.vercel.app"
+    assert extract_rdap_domain("my-app.vercel.app") == "vercel.app"
 
 
 def test_domain_age_completed_ip_and_failure() -> None:

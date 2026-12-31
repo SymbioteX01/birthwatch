@@ -2,6 +2,12 @@
 
 **Paste any link, and BirthWatch tells you what the site wants from you before you open it.**
 
+- **Live website:** https://birthwatch.vercel.app
+- **Harmless fake login demo (SUSPICIOUS):** https://birthwatch.vercel.app/demo/fake-bank-kyc-verify
+- **Clean informational demo:** https://birthwatch.vercel.app/demo/public-library-info
+- **On-site README (corner link):** https://birthwatch.vercel.app/readme
+- **GitHub repository:** https://github.com/SymbioteX01/birthwatch
+
 BirthWatch is a **100% Python** safe link inspector that opens URLs in isolation (never on your device) and translates technical signals into plain-language guidance — then stamps the case file **`SUSPICIOUS`**, **`NEEDS REVIEW`**, or **`APPROVED`**.
 
 ## What the Report Shows
@@ -69,7 +75,9 @@ Without keys, BirthWatch honestly marks unconfigured providers as **unavailable*
 
 `Dockerfile.vercel` deploys the Python FastAPI server + Playwright Chromium as a stateless container-image Function on Vercel listening on `$PORT` (configured to `8080` for non-root execution).
 
+- **Production URL:** https://birthwatch.vercel.app
 - **Source repository:** https://github.com/SymbioteX01/birthwatch
+- **In-app README:** small `README` badge in the top-right corner of the desk UI (opens `/readme`, raw Markdown at `/README.md`)
 
 ## Project Structure
 
