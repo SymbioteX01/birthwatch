@@ -1,0 +1,9 @@
+[project]
+name = "birthwatch"
+version = "0.1.0"
+description = "BirthWatch — plain-language safe link inspector with isolated Playwright inspection"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

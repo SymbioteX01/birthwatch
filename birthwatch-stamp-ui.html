@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BirthWatch stamp desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Courier+Prime:wght@700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#14A39A;background-image:radial-gradient(#ffffff33 2px,transparent 2px);background-size:26px 26px;font:700 15px Nunito,system-ui,sans-serif;color:#1C1E4A;padding:18px}
+h1{font:400 30px Bungee,system-ui;color:#fff;text-align:center;margin:0;text-shadow:3px 3px 0 #1C1E4A}.sub{text-align:center;color:#1C1E4A;margin:4px 0 14px}
+.form{display:flex;gap:10px;max-width:600px;margin:0 auto 14px;flex-wrap:wrap}input{flex:1;min-width:200px;border:3px solid #1C1E4A;border-radius:99px;padding:12px 18px;font:700 16px 'Courier Prime',monospace}
+button{border:3px solid #1C1E4A;border-radius:99px;background:#FFD23F;box-shadow:4px 4px 0 #1C1E4A;padding:10px 18px;font:800 15px Nunito,sans-serif;color:#1C1E4A;cursor:pointer}button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #1C1E4A}
+.picks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.stage{position:relative;height:580px;max-width:620px;margin:auto;overflow:hidden}
+.folder{position:absolute;inset:24px 24px 14px;background:#F2B950;border:3px solid #1C1E4A;border-radius:18px;transform:rotate(-2.5deg)}
+.paper{position:absolute;inset:40px 40px 30px;background:#FFFDF6;border:3px solid #1C1E4A;border-radius:8px;padding:18px 20px;box-shadow:8px 10px 0 #0005}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translate(-5px,6px) rotate(-1deg)}60%{transform:translate(4px,-2px) rotate(.6deg)}}
+.paper h2{font:400 18px Bungee,system-ui;margin:0;border-bottom:3px dashed #1C1E4A;padding-bottom:8px}
+#name{font:700 20px 'Courier Prime',monospace;overflow-wrap:anywhere;margin:12px 0}
+.clue{padding:7px 12px;margin-bottom:8px;border-radius:10px;border:2px solid #1C1E4A;animation:pop .35s}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.lens{position:absolute;left:60px;top:90px;width:100px;opacity:0;pointer-events:none}
+#mark{position:absolute;left:50%;top:448px;transform:translate(-50%,-50%) rotate(-9deg);font:400 30px Bungee,system-ui;border:7px double currentColor;border-radius:12px;padding:8px 18px;white-space:nowrap;text-align:center;display:none}
+#hand{position:absolute;left:calc(50% - 110px);top:150px;width:220px;opacity:0;pointer-events:none;filter:drop-shadow(10px 14px 6px #0004)}
+#say{text-align:center;color:#fff;font-size:18px;min-height:26px}
+</style></head><body>
+<h1>BirthWatch</h1><p class="sub">The website inspection desk · design preview with sample rules</p>
+<div class="form"><input id="site" aria-label="Website name" value="yourbank-kyc-verify.example"><button id="go">Inspect</button></div>
+<div class="picks"><button data-v="yourbank-kyc-verify.example">Try a fake</button><button data-v="library.example">Try an official one</button><button data-v="c0llege-fees.example">Try a doubtful one</button></div>
+<div class="stage"><div class="folder"></div>
+<div class="paper" id="paper"><h2>Case file</h2><div id="name"></div><div id="clues"></div></div>
+<svg class="lens" id="lens" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#1C1E4A" stroke-width="7" stroke-linecap="round"><circle cx="40" cy="40" r="30" fill="#9BE7FF66"/><path d="M62 62l28 28" stroke-width="12"/></svg>
+<div id="mark"></div>
+<svg id="hand" viewBox="0 0 220 300" aria-hidden="true" stroke="#1C1E4A" stroke-width="5" stroke-linejoin="round">
+<path d="M122 0h98l-42 112-76-28z" fill="#3D4EDB"/><path d="M104 78l78 30-12 30-80-30z" fill="#fff"/>
+<rect x="90" y="150" width="40" height="92" rx="14" fill="#8A4B24"/><rect x="45" y="238" width="130" height="36" rx="8" fill="#B5652F"/><rect id="ink" x="55" y="274" width="110" height="22" rx="4" fill="#C62828"/>
+<path d="M88 108q-34 10-38 46-4 30 18 34 14 2 17-22l8-12v34q2 20 20 18t18-22v-4q4 18 20 14t15-24q14 8 22-10 7-20-6-54z" fill="#FFC9A0"/></svg>
+</div><p id="say" aria-live="assertive"></p>
+<script>
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let t=[],anims=[];
+const later=(f,ms)=>t.push(setTimeout(f,ms));
+function inspect(v){v=v.trim().toLowerCase();if(!v)return;t.forEach(clearTimeout);t=[];anims.forEach(a=>a.cancel());anims=[];
+$('site').value=v;$('name').textContent=v;$('clues').textContent='';$('mark').style.display='none';$('say').textContent='Inspecting…';
+const official=v==='library.example';
+const c=[["Payment or bank word",/bank|pay|upi/.test(v)],["Scam word like KYC or verify",/kyc|verify|login|reward/.test(v)],["Look-alike characters",/[a-z]0|0[a-z]|xn--/.test(v)],["On the official list",official]];
+const n=c.slice(0,3).filter(x=>x[1]).length;
+const r=official?["APPROVED","#1B7F3B"]:n>1?["SUSPICIOUS","#C62828"]:n?["NEEDS REVIEW","#A35F00"]:["NO SIGNS FOUND","#3D4EDB"];
+if(!calm)anims.push($('lens').animate([{opacity:1,transform:'translate(0,0)'},{opacity:1,transform:'translate(280px,40px)'},{opacity:1,transform:'translate(40px,150px)'},{opacity:0,transform:'translate(220px,190px)'}],{duration:2200,easing:'ease-in-out'}));
+c.forEach((x,i)=>later(()=>{const d=document.createElement('div');d.className='clue';d.style.background=x[1]?(i===3?'#D5F5DF':'#FFD9D6'):'#F1F2F8';d.textContent=(x[1]?'✔ Found: ':'– Not found: ')+x[0];$('clues').appendChild(d)},500*(i+1)));
+const stamp=()=>{const m=$('mark');m.textContent=r[0];m.style.color=r[1];m.style.fontSize=r[0].length>11?'22px':'30px';m.style.display='block';$('say').textContent='Verdict: '+r[0]};
+later(()=>{if(calm)return stamp();$('ink').setAttribute('fill',r[1]);
+anims.push($('hand').animate([{opacity:1,transform:'translate(240px,-460px) rotate(18deg)'},{opacity:1,transform:'translate(0,-90px) rotate(-8deg)',offset:.35},{opacity:1,transform:'translate(0,-120px) rotate(-10deg)',offset:.45},{opacity:1,transform:'translate(0,0) rotate(-9deg)',offset:.55},{opacity:1,transform:'translate(0,0) rotate(-9deg)',offset:.68},{opacity:1,transform:'translate(240px,-460px) rotate(18deg)'}],{duration:1900,easing:'ease-in-out'}));
+later(()=>{stamp();const p=$('paper');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')},1050)},2400)}
+$('go').onclick=()=>inspect($('site').value);$('site').onkeydown=e=>{if(e.key==='Enter')inspect(e.target.value)};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>inspect(b.dataset.v));inspect($('site').value);
+</script></body></html>
